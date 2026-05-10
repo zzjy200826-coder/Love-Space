@@ -1,0 +1,4 @@
+interface:
+  display_name: "Knowledge Ramp Up"
+  short_description: "Learn a new concept and connect it to a real codebase fast"
+  default_prompt: "Use $knowledge-ramp-up to teach me this unfamiliar technology, connect it to the given project, and give me a practical ramp-up path."

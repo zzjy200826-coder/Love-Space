@@ -1,0 +1,4 @@
+interface:
+  display_name: "Figure-First Academic PPT"
+  short_description: "Build polished figure-first scientific PPT decks."
+  default_prompt: "Use this skill to turn a scientific brief, papers, and template into a figure-first, editable, polished final PowerPoint with notes."

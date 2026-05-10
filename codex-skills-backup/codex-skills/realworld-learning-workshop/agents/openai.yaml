@@ -1,0 +1,7 @@
+interface:
+  display_name: "真实业务学习工作坊"
+  short_description: "把教程升级成真实业务和开源项目实战学习站"
+  default_prompt: "Use $realworld-learning-workshop to create a project-based learning workshop with real business scenarios, practice tasks, and review questions."
+
+policy:
+  allow_implicit_invocation: true

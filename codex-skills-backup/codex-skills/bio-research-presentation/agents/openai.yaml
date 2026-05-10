@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bio Research Presentation"
+  short_description: "Research a biology topic and produce a professional PPT plus speech"
+  default_prompt: "Use $bio-research-presentation to turn this biology research brief and PPT template into a professional, source-backed deck with speaker notes or a full speech."

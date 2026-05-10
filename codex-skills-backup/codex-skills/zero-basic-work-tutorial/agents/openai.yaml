@@ -1,0 +1,4 @@
+interface:
+  display_name: "0 Basic Work Tutorial"
+  short_description: "Create deep zero-basic tutorials with work-ready diagrams"
+  default_prompt: "Generate a deep zero-basic tutorial with architecture diagrams, data flows, troubleshooting, and work-ready test examples."

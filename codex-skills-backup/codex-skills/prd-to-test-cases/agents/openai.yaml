@@ -1,0 +1,4 @@
+interface:
+  display_name: "PRD To Test Cases"
+  short_description: "Turn PRDs into test strategy, test points, and case drafts"
+  default_prompt: "Use $prd-to-test-cases to turn this PRD into a risk-based test strategy, test points, and starter pytest or Playwright cases."

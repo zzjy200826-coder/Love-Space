@@ -1,0 +1,4 @@
+interface:
+  display_name: "Analyze Research Papers"
+  short_description: "Turn one or more papers into journal-club and presentation-ready analysis"
+  default_prompt: "Use $analyzing-research-papers to extract the core story, evidence, limitations, and presentation talking points from this paper."
