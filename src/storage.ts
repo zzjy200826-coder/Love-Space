@@ -1,11 +1,12 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { cityGeoDefaults, seedContent } from "./content";
+import { cityGeoDefaults, realPhotoAlbums, realPhotoAssets, seedContent, seedCustomization } from "./content";
 import type {
   Article,
   CoupleContent,
   DailyMood,
   JournalEntry,
   MailboxLetter,
+  MaterialInboxItem,
   Memory,
   MemoryAlbum,
   MemoryEvent,
@@ -18,8 +19,10 @@ import type {
   Wish
 } from "./content";
 
-const STORAGE_KEY = "love-space-content-v7";
+const STORAGE_KEY = "love-space-content-v8";
+const BACKUP_KEY = "love-space-backup-v1";
 const LEGACY_KEYS = [
+  "love-space-content-v7",
   "love-space-content-v6",
   "love-space-content-v5",
   "love-space-content-v4",
@@ -31,10 +34,100 @@ const SNAPSHOT_TABLE = "love_space_snapshots";
 
 const todayKey = () => new Date().toISOString().slice(0, 10);
 
+export type BackupSnapshot = {
+  id: string;
+  title: string;
+  createdAt: string;
+  source: "manual" | "auto";
+  summary: string;
+  content: CoupleContent;
+};
+
 const unique = <T,>(items: Array<T | undefined | null>): T[] =>
   Array.from(new Set(items.filter((item): item is T => item !== undefined && item !== null)));
 
 const normalizeDate = (value?: string) => (value && /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : todayKey());
+
+const realPhotoPool = Object.values(realPhotoAssets);
+
+const normalizeImageUrl = (value: string | undefined, fallback: string, index = 0) => {
+  if (!value || value.includes("images.unsplash.com")) {
+    return fallback || realPhotoPool[index % realPhotoPool.length] || seedContent.config.heroImage;
+  }
+  return value;
+};
+
+const hasBrokenPlaceholderText = (value?: string) => !value?.trim() || /\?{2,}/.test(value);
+
+const extractPhotoNumber = (value: string, fallbackIndex: number) => {
+  const match = value.match(/(?:^|[\s_-])(\d{1,4})(?:\D*)$/);
+  const token = match?.[1];
+  return token ? Number.parseInt(token, 10) : fallbackIndex + 1;
+};
+
+const repairPhotoCopy = (
+  value: string | undefined,
+  context: {
+    title: string;
+    location?: string;
+    albumTitle?: string;
+    index: number;
+    kind: "caption" | "story";
+  }
+) => {
+  if (!hasBrokenPlaceholderText(value)) {
+    return value?.trim() ?? "";
+  }
+
+  const subject = (context.albumTitle || context.location || context.title).replace(/\s+\d{1,4}$/, "").trim() || "\u8fd9\u6bb5\u56de\u5fc6";
+  const photoNumber = extractPhotoNumber(context.title, context.index);
+
+  if (context.kind === "story") {
+    return `\u8fd9\u662f${subject}\u91cc\u88ab\u7559\u4e0b\u7684\u7b2c ${photoNumber} \u5f20\u753b\u9762\uff0c\u5148\u628a\u5f53\u65f6\u7684\u7ec6\u8282\u653e\u5728\u8fd9\u91cc\u3002`;
+  }
+
+  return `${subject}\u7684\u7b2c ${photoNumber} \u5f20\u7167\u7247\uff0c\u753b\u9762\u5df2\u5165\u5e93\uff0c\u7b49\u5f85\u8865\u4e0a\u66f4\u5177\u4f53\u7684\u6545\u4e8b\u3002`;
+};
+
+const realPhotoDefaults: Photo[] = realPhotoAlbums.flatMap((album) =>
+  album.photos.map((photo) => ({
+    ...photo,
+    category: photo.category as Photo["category"],
+    linkedMood: photo.linkedMood as MoodKey,
+    archiveTags: [...photo.archiveTags]
+  }))
+);
+
+const realAlbumDefaults: MemoryAlbum[] = realPhotoAlbums.map((album) => ({
+  id: album.id,
+  title: album.title,
+  date: album.date,
+  city: album.city,
+  coverUrl: album.coverUrl,
+  coverPhotoId: album.coverPhotoId,
+  photoCount: album.photoCount,
+  tags: [...album.tags],
+  summary: album.summary,
+  chapterTitles: [...album.chapterTitles],
+  eventId: album.eventId,
+  pinned: album.id === seedCustomization.curatedTrail?.albumId
+}));
+
+const realPhotoIds = new Set(realPhotoDefaults.map((photo) => photo.id));
+const realAlbumIds = new Set(realAlbumDefaults.map((album) => album.id));
+const seedOnlyPhotoIds = new Set(seedContent.photos.map((photo) => photo.id));
+const seedOnlyAlbumIds = new Set(seedContent.albums.map((album) => album.id).filter((id) => !realAlbumIds.has(id)));
+
+const realAlbumById: Map<string, (typeof realPhotoAlbums)[number]> = new Map(realPhotoAlbums.map((album) => [album.id, album]));
+const firstPhotoId = (albumId: string) => realAlbumById.get(albumId)?.coverPhotoId ?? "";
+
+const legacyPhotoIdMap = Object.fromEntries(Object.entries(seedCustomization.legacyPhotoAlbumIds ?? {})
+  .map(([photoId, albumId]) => [photoId, firstPhotoId(albumId)]));
+const legacyAlbumIdMap = seedCustomization.legacyAlbumIds ?? {};
+
+const mapPhotoIds = (ids: string[]) => unique(ids.map((id) => legacyPhotoIdMap[id] || id).filter(Boolean));
+const mapAlbumIds = (ids: string[]) =>
+  unique(ids.map((id) => legacyAlbumIdMap[id] || id).filter((id) => !seedOnlyAlbumIds.has(id)));
 
 const normalizeCityName = (value?: string) => {
   const text = value?.trim();
@@ -93,9 +186,20 @@ const normalizeConfig = (content: Partial<CoupleContent>) => {
     ...content.config
   };
 
-  if (config.startDate === "2024-05-20") {
+  if (config.startDate === seedCustomization.legacyStartDate) {
     config.startDate = seedContent.config.startDate;
   }
+  const dateToken = config.startDate.replaceAll("-", "").slice(0, 8) || "00000000";
+  config.myNickname = config.myNickname?.trim() || "我";
+  config.partnerNickname = config.partnerNickname?.trim() || "TA";
+  config.relationshipTitle = config.relationshipTitle?.trim() || "恋人";
+  config.coupleSpaceId = config.coupleSpaceId?.trim() || `local-love-space-${dateToken}`;
+  config.inviteCode = config.inviteCode?.trim() || `LOVE-${dateToken.slice(4) || "0000"}`;
+  config.bindingStatus = config.bindingStatus ?? "solo";
+  config.subscriptionTier = config.subscriptionTier ?? "free";
+  config.privacyLockEnabled = config.privacyLockEnabled ?? true;
+  config.cloudSyncEnabled = config.cloudSyncEnabled ?? false;
+  config.heroImage = normalizeImageUrl(config.heroImage, seedContent.config.heroImage, 0);
 
   return config;
 };
@@ -108,31 +212,80 @@ const normalizeOccasions = (occasions: Occasion[] | undefined): Occasion[] => {
     ...(stored.find((occasion) => occasion.id === defaultOccasion.id) ?? {})
   }));
   const extra = stored.filter((occasion) => !defaults.some((defaultOccasion) => defaultOccasion.id === occasion.id));
-  return [...merged, ...extra.filter((occasion) => occasion.id !== "occasion-trip")];
+  return [...merged, ...extra.filter((occasion) => occasion.id !== "occasion-trip")].map((occasion, index) => ({
+    ...occasion,
+    heroImage: normalizeImageUrl(occasion.heroImage, defaults[index % defaults.length]?.heroImage ?? seedContent.config.heroImage, index)
+  }));
 };
 
 const normalizePhotos = (photos: Photo[] | undefined): Photo[] => {
-  const stored = Array.isArray(photos) ? photos : seedContent.photos;
-  return stored.map((photo, index) => {
-    const fallback = seedContent.photos[index % seedContent.photos.length];
+  const stored = Array.isArray(photos) ? photos : [];
+  const storedById = new Map(stored.map((photo) => [photo.id, photo]));
+  const normalizePhoto = (photo: Photo, index: number, fallback?: Photo): Photo => {
+    const photoTitle = photo.title || fallback?.title || `photo-${index}`;
+    const photoLocation = photo.location ?? fallback?.location;
+    const albumTitle = photo.albumId ? realAlbumById.get(photo.albumId)?.title : undefined;
+
     return {
       ...photo,
       id: photo.id || `photo-${index}`,
       title: photo.title || fallback?.title || "未命名照片",
-      caption: photo.caption || photo.story || fallback?.caption || "",
+      caption: repairPhotoCopy(photo.caption || photo.story || fallback?.caption, {
+        title: photoTitle,
+        location: photoLocation,
+        albumTitle,
+        index,
+        kind: "caption"
+      }),
       date: normalizeDate(photo.date || fallback?.date),
-      url: photo.url || fallback?.url || seedContent.config.heroImage,
+      url: normalizeImageUrl(photo.url, fallback?.url || seedContent.config.heroImage, index),
       category: photo.category ?? fallback?.category ?? "普通日子",
       location: photo.location ?? fallback?.location ?? "我们的世界",
-      story: photo.story ?? photo.caption ?? fallback?.story ?? "",
+      story: repairPhotoCopy(photo.story ?? photo.caption ?? fallback?.story, {
+        title: photoTitle,
+        location: photoLocation,
+        albumTitle,
+        index,
+        kind: "story"
+      }),
       uploader: photo.uploader ?? "我们",
       linkedMood: photo.linkedMood ?? fallback?.linkedMood ?? "happy",
       albumId: photo.albumId || undefined,
       eventId: photo.eventId || undefined,
       archiveTags: Array.isArray(photo.archiveTags) ? photo.archiveTags : fallback?.archiveTags ?? [photo.category ?? "普通日子"]
     };
-  });
+  };
+  const realPhotos = realPhotoDefaults.map((photo, index) => normalizePhoto({
+    ...photo,
+    ...(storedById.get(photo.id) ?? {}),
+    id: photo.id,
+    url: photo.url,
+    albumId: photo.albumId,
+    eventId: photo.eventId
+  }, index, photo));
+  const extras = stored
+    .filter((photo) => !realPhotoIds.has(photo.id) && !seedOnlyPhotoIds.has(photo.id))
+    .map((photo, index) => normalizePhoto(photo, realPhotos.length + index, seedContent.photos[index % seedContent.photos.length]));
+  return [...realPhotos, ...extras];
 };
+
+const normalizeMaterialInbox = (items: MaterialInboxItem[] | undefined): MaterialInboxItem[] =>
+  (Array.isArray(items) ? items : seedContent.materialInbox).map((item, index) => ({
+    ...item,
+    id: item.id || `material-${index}`,
+    kind: item.kind ?? "text",
+    status: item.status ?? "inbox",
+    title: item.title || item.sourceName || "未命名素材",
+    body: item.body || item.transcript || "",
+    date: normalizeDate(item.date),
+    createdAt: item.createdAt || new Date().toISOString(),
+    sourceName: item.sourceName || undefined,
+    fileUrl: item.fileUrl ? normalizeImageUrl(item.fileUrl, realPhotoPool[index % realPhotoPool.length] ?? seedContent.config.heroImage, index) : undefined,
+    mimeType: item.mimeType || undefined,
+    transcript: item.transcript || undefined,
+    tags: Array.isArray(item.tags) ? item.tags : ["待整理"],
+    suggestedEventId: item.suggestedEventId || undefined
+  }));
 
 const normalizeAlbumGeo = (album: MemoryAlbum): MemoryAlbum => {
   const city = normalizeCityName(album.city);
@@ -185,15 +338,43 @@ const normalizeAlbums = (
   options: { generateFromPhotos: boolean; useSeedAlbums: boolean }
 ): MemoryAlbum[] => {
   const stored = Array.isArray(albums) ? albums : [];
-  const seedDefaults = options.useSeedAlbums
-    ? seedContent.albums
-    : seedContent.albums.filter((defaultAlbum) => stored.some((album) => album.id === defaultAlbum.id));
-  const mergedSeeds = seedDefaults.map((defaultAlbum) => ({
-    ...defaultAlbum,
-    ...(stored.find((album) => album.id === defaultAlbum.id) ?? {})
-  }));
-  const extras = stored.filter((album) => !seedContent.albums.some((defaultAlbum) => defaultAlbum.id === album.id));
-  const existingIds = new Set([...mergedSeeds, ...extras].map((album) => album.id));
+  const storedById = new Map(stored.map((album) => [album.id, album]));
+  const normalizeAlbum = (album: MemoryAlbum, index: number, fallback?: MemoryAlbum): MemoryAlbum =>
+    normalizeAlbumGeo({
+      ...album,
+      id: album.id,
+      title: album.title || fallback?.title || "Untitled album",
+      date: normalizeDate(album.date || fallback?.date),
+      coverUrl: normalizeImageUrl(
+        album.coverUrl,
+        fallback?.coverUrl ?? realAlbumDefaults[index % realAlbumDefaults.length]?.coverUrl ?? seedContent.config.heroImage,
+        index
+      ),
+      coverPhotoId: album.coverPhotoId || fallback?.coverPhotoId || undefined,
+      photoCount: Number.isFinite(album.photoCount) ? Math.max(0, album.photoCount) : fallback?.photoCount ?? 0,
+      tags: Array.isArray(album.tags) ? album.tags : fallback?.tags ?? [],
+      chapterTitles: Array.isArray(album.chapterTitles) ? album.chapterTitles : fallback?.chapterTitles ?? [],
+      eventId: album.eventId || fallback?.eventId || undefined
+    });
+  const realAlbums = realAlbumDefaults.map((album, index) =>
+    normalizeAlbum(
+      {
+        ...album,
+        ...(storedById.get(album.id) ?? {}),
+        id: album.id,
+        coverUrl: album.coverUrl,
+        coverPhotoId: album.coverPhotoId,
+        photoCount: album.photoCount,
+        eventId: album.eventId
+      },
+      index,
+      album
+    )
+  );
+  const extras = stored
+    .filter((album) => !realAlbumIds.has(album.id) && !seedOnlyAlbumIds.has(album.id))
+    .map((album, index) => normalizeAlbum(album, realAlbums.length + index));
+  const existingIds = new Set([...realAlbums, ...extras].map((album) => album.id));
   const generated = new Map<string, Photo[]>();
 
   for (const photo of photos) {
@@ -230,20 +411,11 @@ const normalizeAlbums = (
     }];
   });
 
-  return [...mergedSeeds, ...extras, ...generatedAlbums].map((album) =>
-    normalizeAlbumGeo({
-      ...album,
-      id: album.id,
-      title: album.title || "未命名相册",
-      date: normalizeDate(album.date),
-      coverUrl: album.coverUrl || seedContent.config.heroImage,
-      coverPhotoId: album.coverPhotoId || undefined,
-      photoCount: Number.isFinite(album.photoCount) ? Math.max(0, album.photoCount) : 0,
-      tags: Array.isArray(album.tags) ? album.tags : [],
-      chapterTitles: Array.isArray(album.chapterTitles) ? album.chapterTitles : [],
-      eventId: album.eventId || undefined
-    })
-  );
+  return [
+    ...realAlbums,
+    ...extras,
+    ...generatedAlbums.map((album, index) => normalizeAlbum(album, realAlbums.length + extras.length + index))
+  ];
 };
 
 const attachAlbumIds = (photos: Photo[], albums: MemoryAlbum[], autoAttach: boolean) => {
@@ -262,14 +434,18 @@ const attachAlbumIds = (photos: Photo[], albums: MemoryAlbum[], autoAttach: bool
 
 const normalizeMemories = (memories: Memory[] | undefined): Memory[] => {
   const normalized = Array.isArray(memories) ? memories : seedContent.memories;
-  return normalized.map((memory, index) => ({
-    ...memory,
-    id: memory.id || `memory-${index}`,
-    date: memory.id === "memory-first-day" && memory.date === "2024-05-20" ? "2020-10-31" : normalizeDate(memory.date),
-    title: memory.id === "memory-first-day" && memory.date === "2024-05-20" ? "故事开始的那天" : memory.title || "未命名故事",
-    body: memory.body || "",
-    cover: memory.cover || seedContent.config.heroImage
-  }));
+  const firstMemory = seedCustomization.firstMemory;
+  return normalized.map((memory, index) => {
+    const correction = firstMemory && memory.id === firstMemory.id && memory.date === firstMemory.legacyDate ? firstMemory : undefined;
+    return {
+      ...memory,
+      id: memory.id || `memory-${index}`,
+      date: correction?.date ?? normalizeDate(memory.date),
+      title: correction?.title ?? (memory.title || "未命名故事"),
+      body: memory.body || "",
+      cover: normalizeImageUrl(memory.cover, seedContent.memories[index % seedContent.memories.length]?.cover ?? seedContent.config.heroImage, index)
+    };
+  });
 };
 
 const articleToJournalEntry = (article: Article): JournalEntry => ({
@@ -287,6 +463,7 @@ const articleToJournalEntry = (article: Article): JournalEntry => ({
   prompt: article.subtitle || "这一天最想留下什么？",
   weather: "",
   isPrivate: false,
+  visibility: "shared",
   aiSummary: article.subtitle
 });
 
@@ -309,12 +486,13 @@ const normalizeJournalEntries = (items: JournalEntry[] | undefined, articles: Ar
       title: entry.title || fallback?.title || "未命名日记",
       body: entry.body || "",
       tags: Array.isArray(entry.tags) ? entry.tags : fallback?.tags ?? [],
-      linkedPhotoIds: Array.isArray(entry.linkedPhotoIds) ? entry.linkedPhotoIds : [],
-      linkedAlbumIds: Array.isArray(entry.linkedAlbumIds) ? entry.linkedAlbumIds : [],
+      linkedPhotoIds: mapPhotoIds(Array.isArray(entry.linkedPhotoIds) ? entry.linkedPhotoIds : []),
+      linkedAlbumIds: mapAlbumIds(Array.isArray(entry.linkedAlbumIds) ? entry.linkedAlbumIds : []),
       eventId: entry.eventId || undefined,
       prompt: entry.prompt || fallback?.prompt || "今天最想告诉对方什么？",
       weather: entry.weather || "",
       isPrivate: Boolean(entry.isPrivate),
+      visibility: entry.visibility ?? (entry.isPrivate || entry.category === "mine" || entry.category === "unsaid" ? "private" : "shared"),
       aiSummary: entry.aiSummary
     };
   });
@@ -342,7 +520,9 @@ const normalizeMailbox = (items: MailboxLetter[] | undefined, legacyMessages: Co
     readAt: letter.readAt,
     pinned: Boolean(letter.pinned),
     eventId: letter.eventId || undefined,
-    replies: Array.isArray(letter.replies) ? letter.replies : []
+    replies: Array.isArray(letter.replies) ? letter.replies : [],
+    visibility: letter.visibility ?? "letter",
+    recipient: letter.recipient || "对方"
   }));
 };
 
@@ -357,8 +537,9 @@ const normalizeWishes = (items: Wish[] | undefined): Wish[] =>
     note: wish.note || "",
     completedMemoryId: wish.completedMemoryId,
     eventId: wish.eventId || undefined,
-    evidencePhotoIds: Array.isArray(wish.evidencePhotoIds) ? wish.evidencePhotoIds : [],
-    evidenceJournalIds: Array.isArray(wish.evidenceJournalIds) ? wish.evidenceJournalIds : []
+    evidencePhotoIds: mapPhotoIds(Array.isArray(wish.evidencePhotoIds) ? wish.evidencePhotoIds : []),
+    evidenceJournalIds: Array.isArray(wish.evidenceJournalIds) ? wish.evidenceJournalIds : [],
+    evidenceMailboxIds: Array.isArray(wish.evidenceMailboxIds) ? wish.evidenceMailboxIds : []
   }));
 
 const normalizeTimeCapsules = (items: TimeCapsule[] | undefined): TimeCapsule[] =>
@@ -383,34 +564,36 @@ const normalizeQuests = (items: Quest[] | undefined): Quest[] =>
     completedAt: quest.completedAt,
     proof: quest.proof,
     eventId: quest.eventId || undefined,
-    evidencePhotoIds: Array.isArray(quest.evidencePhotoIds) ? quest.evidencePhotoIds : [],
+    evidencePhotoIds: mapPhotoIds(Array.isArray(quest.evidencePhotoIds) ? quest.evidencePhotoIds : []),
     evidenceJournalIds: Array.isArray(quest.evidenceJournalIds) ? quest.evidenceJournalIds : []
   }));
 
-const normalizeStoredEvents = (events: MemoryEvent[] | undefined): MemoryEvent[] =>
-  (Array.isArray(events) ? events : seedContent.events).map((event, index) => ({
+const normalizeEvent = (event: MemoryEvent, index: number): MemoryEvent => ({
     ...event,
     id: event.id || `event-${index}`,
     kind: event.kind ?? kindFromText(`${event.title} ${event.summary} ${event.tags?.join(" ")}`),
     title: event.title || "未命名事件",
     date: normalizeDate(event.date),
-    summary: event.summary || "这一天已经被放进事件档案。",
+    summary: event.editedFrom ? event.summary ?? "" : event.summary || "这一天已经被放进事件档案。",
     city: event.city ? normalizeCityName(event.city) : event.location ? normalizeCityName(event.location) : undefined,
     location: event.location,
-    cover: event.cover,
+    cover: normalizeImageUrl(event.cover, seedContent.events[index % seedContent.events.length]?.cover ?? seedContent.config.heroImage, index),
     mood: event.mood,
     author: event.author || "我们",
     tags: Array.isArray(event.tags) ? event.tags : [],
-    linkedPhotoIds: Array.isArray(event.linkedPhotoIds) ? event.linkedPhotoIds : [],
-    linkedAlbumIds: Array.isArray(event.linkedAlbumIds) ? event.linkedAlbumIds : [],
+    linkedPhotoIds: mapPhotoIds(Array.isArray(event.linkedPhotoIds) ? event.linkedPhotoIds : []),
+    linkedAlbumIds: mapAlbumIds(Array.isArray(event.linkedAlbumIds) ? event.linkedAlbumIds : []),
     linkedJournalIds: Array.isArray(event.linkedJournalIds) ? event.linkedJournalIds : [],
     linkedMailboxIds: Array.isArray(event.linkedMailboxIds) ? event.linkedMailboxIds : [],
     linkedWishIds: Array.isArray(event.linkedWishIds) ? event.linkedWishIds : [],
     linkedQuestIds: Array.isArray(event.linkedQuestIds) ? event.linkedQuestIds : [],
     pinned: Boolean(event.pinned),
+    visibility: event.visibility ?? "shared",
+    collaborators: Array.isArray(event.collaborators) ? event.collaborators : ["我", "对方"],
+    confirmation: event.confirmation && typeof event.confirmation === "object" ? event.confirmation : {},
     createdAt: normalizeDate(event.createdAt || event.date),
     updatedAt: normalizeDate(event.updatedAt || event.date)
-  }));
+});
 
 const mergeEvent = (map: Map<string, MemoryEvent>, event: MemoryEvent) => {
   const current = map.get(event.id);
@@ -421,6 +604,12 @@ const mergeEvent = (map: Map<string, MemoryEvent>, event: MemoryEvent) => {
   map.set(event.id, {
     ...current,
     ...event,
+    ...(current.editedFrom && !event.editedFrom ? {
+      title: current.title,
+      date: current.date,
+      summary: current.summary,
+      updatedAt: current.updatedAt
+    } : {}),
     tags: unique([...current.tags, ...event.tags]),
     linkedPhotoIds: unique([...current.linkedPhotoIds, ...event.linkedPhotoIds]),
     linkedAlbumIds: unique([...current.linkedAlbumIds, ...event.linkedAlbumIds]),
@@ -449,10 +638,18 @@ const hasSharedLinks = (a: MemoryEvent, b: MemoryEvent) =>
   });
 
 const mergeEquivalentEvent = (map: Map<string, MemoryEvent>, event: MemoryEvent) => {
+  if (map.has(event.id)) {
+    mergeEvent(map, event);
+    return;
+  }
+  // Legacy records without links still match the original title and date after an edit.
+  const eventSource = event.editedFrom ?? event;
   const equivalent = Array.from(map.values()).find(
-    (current) =>
-      current.id !== event.id &&
-      (hasSharedLinks(current, event) || (current.title === event.title && current.date === event.date))
+    (current) => {
+      const currentSource = current.editedFrom ?? current;
+      return hasSharedLinks(current, event) ||
+        (currentSource.title === eventSource.title && currentSource.date === eventSource.date);
+    }
   );
   mergeEvent(map, equivalent ? { ...event, id: equivalent.id } : event);
 };
@@ -526,7 +723,7 @@ const eventFromMemory = (memory: Memory): MemoryEvent => ({
   linkedMailboxIds: [],
   linkedWishIds: [],
   linkedQuestIds: [],
-  pinned: memory.id === "memory-first-day",
+  pinned: memory.id === seedCustomization.firstMemory?.id,
   createdAt: memory.date,
   updatedAt: memory.date
 });
@@ -588,7 +785,10 @@ const deriveEvents = (
   quests: Quest[]
 ) => {
   const eventMap = new Map<string, MemoryEvent>();
-  normalizeStoredEvents(storedEvents).forEach((event) => mergeEquivalentEvent(eventMap, event));
+  // Stored event IDs are authoritative. Only inferred records need fuzzy matching.
+  (Array.isArray(storedEvents) ? storedEvents : seedContent.events)
+    .map(normalizeEvent)
+    .forEach((event) => mergeEvent(eventMap, event));
 
   albums.forEach((album) => mergeEquivalentEvent(eventMap, eventFromAlbum(album, photos, journals)));
   journals
@@ -614,7 +814,7 @@ const deriveEvents = (
       return a.pinned ? -1 : 1;
     }
     return b.date.localeCompare(a.date);
-  });
+  }).map(normalizeEvent);
 };
 
 const attachEventIds = <T extends { id: string; eventId?: string }>(
@@ -630,6 +830,12 @@ const attachEventIds = <T extends { id: string; eventId?: string }>(
     return event ? { ...item, eventId: event.id } : item;
   });
 
+const normalizeArticles = (articles: Article[] | undefined): Article[] =>
+  (Array.isArray(articles) ? articles : seedContent.articles).map((article, index) => ({
+    ...article,
+    cover: normalizeImageUrl(article.cover, seedContent.articles[index % seedContent.articles.length]?.cover ?? seedContent.config.heroImage, index)
+  }));
+
 export const normalizeContent = (content: Partial<CoupleContent>): CoupleContent => {
   const albumsInput = (content as Partial<CoupleContent> & { albums?: MemoryAlbum[] }).albums;
   const hasAlbumsField = Array.isArray(albumsInput);
@@ -640,7 +846,8 @@ export const normalizeContent = (content: Partial<CoupleContent>): CoupleContent
     useSeedAlbums: !hasAlbumsField && !hasPhotosField
   });
   const photosWithAlbums = attachAlbumIds(normalizedPhotos, normalizedAlbums, !hasAlbumsField && hasPhotosField);
-  const articles = Array.isArray(content.articles) ? content.articles : seedContent.articles;
+  const materialInbox = normalizeMaterialInbox(content.materialInbox);
+  const articles = normalizeArticles(content.articles);
   const journalEntries = normalizeJournalEntries(content.journalEntries, articles);
   const memories = normalizeMemories(content.memories);
   const mailbox = normalizeMailbox(content.mailbox, content.messages);
@@ -663,6 +870,7 @@ export const normalizeContent = (content: Partial<CoupleContent>): CoupleContent
     events,
     albums,
     photos,
+    materialInbox,
     messages: Array.isArray(content.messages) ? content.messages : seedContent.messages,
     occasions: normalizeOccasions(content.occasions),
     dailyMoods: Array.isArray(content.dailyMoods) ? content.dailyMoods : seedContent.dailyMoods,
@@ -722,15 +930,79 @@ export const resetContent = () => {
   }
 };
 
+const canUseLocalStorage = () => typeof window !== "undefined" && Boolean(window.localStorage);
+
+const summarizeSnapshot = (content: CoupleContent) =>
+  `${content.events.length} 事件 · ${content.photos.length} 照片 · ${content.journalEntries.length} 日记 · ${content.mailbox.length} 信件`;
+
+export const loadBackupSnapshots = (): BackupSnapshot[] => {
+  if (!canUseLocalStorage()) {
+    return [];
+  }
+  try {
+    const raw = window.localStorage.getItem(BACKUP_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed
+      .map((item): BackupSnapshot | null => {
+        if (!item?.id || !item?.content) {
+          return null;
+        }
+        const content = normalizeContent(item.content as Partial<CoupleContent> as CoupleContent);
+        return {
+          id: String(item.id),
+          title: String(item.title || "手动备份"),
+          createdAt: String(item.createdAt || new Date().toISOString()),
+          source: item.source === "auto" ? "auto" : "manual",
+          summary: String(item.summary || summarizeSnapshot(content)),
+          content
+        };
+      })
+      .filter((item): item is BackupSnapshot => Boolean(item));
+  } catch {
+    return [];
+  }
+};
+
+export const saveBackupSnapshots = (snapshots: BackupSnapshot[]) => {
+  if (!canUseLocalStorage()) {
+    return;
+  }
+  window.localStorage.setItem(BACKUP_KEY, JSON.stringify(snapshots.slice(0, 12)));
+};
+
+export const createBackupSnapshot = (content: CoupleContent, source: BackupSnapshot["source"] = "manual"): BackupSnapshot => {
+  const normalized = normalizeContent(content);
+  const createdAt = new Date().toISOString();
+  const snapshot: BackupSnapshot = {
+    id: `backup-${Date.now()}`,
+    title: source === "auto" ? "自动快照" : "手动快照",
+    createdAt,
+    source,
+    summary: summarizeSnapshot(normalized),
+    content: normalized
+  };
+  saveBackupSnapshots([snapshot, ...loadBackupSnapshots().filter((item) => item.id !== snapshot.id)]);
+  return snapshot;
+};
+
+export const removeBackupSnapshot = (id: string) => {
+  saveBackupSnapshots(loadBackupSnapshots().filter((item) => item.id !== id));
+};
+
 export type ContentStoreStatus = {
-  mode: "local" | "supabase";
+  mode: ContentStore["mode"];
   ok: boolean;
   message: string;
   updatedAt?: string;
+  savedContent?: CoupleContent;
+  sessionExpired?: boolean;
 };
 
 export type ContentStore = {
-  mode: "local" | "supabase";
+  mode: "local" | "supabase" | "hosted";
   load: () => Promise<{ content: CoupleContent; status: ContentStoreStatus }>;
   save: (content: CoupleContent) => Promise<ContentStoreStatus>;
   reset: () => Promise<ContentStoreStatus>;

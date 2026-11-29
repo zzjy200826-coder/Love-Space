@@ -2,12 +2,6 @@
 
 Love Space 是一个本地优先的情侣私密空间。新版从“功能集合”重构为以 `MemoryEvent` 为中心的记忆产品：照片、日记、地图、信件、愿望和任务都会挂到同一个事件档案里。
 
-默认暗号：
-
-```text
-syczjy99
-```
-
 ## 核心体验
 
 - 五个主入口：`今天`、`记忆`、`地图`、`互动`、`更多`
@@ -49,6 +43,8 @@ pnpm dev
 http://localhost:5188/
 ```
 
+全新检出的项目以空白记录启动。本地体验页可留空暗号直接进入，再在设置中配置自己的暗号。
+
 ## 验证
 
 ```bash
@@ -60,8 +56,26 @@ pnpm audit:ui
 `audit:ui` 默认访问 `http://localhost:5188`，需要先启动开发服务器。可通过环境变量覆盖：
 
 ```bash
-LOVE_SPACE_URL=http://localhost:5188 LOVE_SPACE_PASSWORD=syczjy99 pnpm audit:ui
+LOVE_SPACE_URL=http://localhost:5188 LOVE_SPACE_PASSWORD="<本地暗号>" pnpm audit:ui
 ```
+
+## 手机 App / Android
+
+项目已接入 Capacitor，可把当前 Web 功能同步到 Android App：
+
+```bash
+pnpm mobile:sync
+pnpm mobile:android
+pnpm mobile:android:build
+```
+
+手机 App 内不能依赖 Vite 的 DeepSeek 开发代理。正式安卓包需要配置：
+
+```text
+VITE_DEEPSEEK_PROXY_URL=https://your-domain.com/api/deepseek/chat
+```
+
+详细迁移说明、安卓功能验收清单和情侣绑定下一步见 `docs/MOBILE_APP_ANDROID.md`。
 
 ## 本地优先与 Supabase
 
@@ -78,4 +92,8 @@ VITE_SUPABASE_SPACE_ID=default
 
 ## 部署提醒
 
-静态站没有真正的服务端权限控制。暗号适合挡住普通访问，但正式部署仍建议搭配 Cloudflare Access、Vercel Password Protection 或同类访问保护，并保持 `robots.txt` 和页面 noindex 策略。
+零预算托管可以使用 Cloudflare Pages 和 Supabase。运行 `pnpm build:pages`，生成包含同源接口的 `dist-pages`。两个成员账号、数据库权限和私有照片使用 [Cloudflare Pages + Supabase 部署配置](docs/PAGES_SUPABASE.md)。
+
+正式共享站使用 Node、SQLite 和 HTTPS 反向代理。用 `pnpm build:private` 生成的 `dist-private` 与 `server/` 配套发布。部署、账户初始化和数据库备份见 [正式版部署](docs/PRIVATE_DEPLOYMENT.md)。
+
+常规 `pnpm build` 产物面向本地。项目存在本地种子和照片时，构建会包含这些文件。发布托管网站请使用上面的部署构建。

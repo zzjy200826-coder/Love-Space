@@ -1,4 +1,5 @@
-import type { ComponentType, ReactNode } from "react";
+import { useId, useRef, type ComponentType, type InputHTMLAttributes, type ReactNode } from "react";
+import { useBodyScrollLock, useDialogFocusTrap } from "../hooks/useDialogFocusTrap";
 
 type IconType = ComponentType<{ size?: number; strokeWidth?: number }>;
 
@@ -26,13 +27,13 @@ export function SectionHeader({
   title,
   children
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   children?: ReactNode;
 }) {
   return (
     <header className="section-header">
-      <span>{eyebrow}</span>
+      {eyebrow && <span>{eyebrow}</span>}
       <h2>{title}</h2>
       {children ? <p>{children}</p> : null}
     </header>
@@ -66,18 +67,41 @@ export function Field({
   value,
   onChange,
   type = "text",
-  placeholder
+  placeholder,
+  id,
+  name,
+  autoComplete,
+  inputMode,
+  "aria-describedby": ariaDescribedBy
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  type?: string;
+  type?: InputHTMLAttributes<HTMLInputElement>["type"];
   placeholder?: string;
+  id?: string;
+  name?: string;
+  autoComplete?: string;
+  inputMode?: InputHTMLAttributes<HTMLInputElement>["inputMode"];
+  "aria-describedby"?: string;
 }) {
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
+
   return (
-    <label className="field">
+    <label className="field" htmlFor={fieldId}>
       <span>{label}</span>
-      <input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} />
+      <input
+        id={fieldId}
+        name={name}
+        type={type}
+        value={value}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        inputMode={inputMode}
+        aria-describedby={ariaDescribedBy}
+        onChange={(event) => onChange(event.target.value)}
+      />
     </label>
   );
 }
@@ -135,11 +159,17 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const titleId = useId();
+
+  useDialogFocusTrap(dialogRef, { onEscape: onClose });
+  useBodyScrollLock();
+
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title}>
-      <section className="modal-panel">
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <section className="modal-panel" ref={dialogRef} tabIndex={-1}>
         <header>
-          <h2>{title}</h2>
+          <h2 id={titleId}>{title}</h2>
           <button type="button" onClick={onClose} aria-label="关闭">
             ×
           </button>

@@ -13,11 +13,11 @@ import type {
 export type AppView = "today" | "memory" | "map" | "interaction" | "more";
 
 export const navItems: Array<{ view: AppView; label: string }> = [
-  { view: "today", label: "今天" },
-  { view: "memory", label: "记忆" },
+  { view: "today", label: "首页" },
+  { view: "memory", label: "回忆" },
   { view: "map", label: "地图" },
-  { view: "interaction", label: "互动" },
-  { view: "more", label: "更多" }
+  { view: "interaction", label: "信箱" },
+  { view: "more", label: "我的" }
 ];
 
 export const moodMeta: Record<MoodKey, { label: string; tone: string; help: string }> = {
@@ -60,7 +60,12 @@ export const wishCategoryLabels: Record<WishCategory, string> = {
   life: "生活"
 };
 
-export const formatDateKey = (date: Date) => date.toISOString().slice(0, 10);
+export const formatDateKey = (date: Date) => {
+  const year = String(date.getFullYear()).padStart(4, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+};
 
 export const formatDate = (value: string) =>
   new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(`${value}T00:00:00`));
@@ -94,15 +99,17 @@ export type NextOccasion = { occasion: Occasion; daysLeft: number; targetDate: s
 export const findNextOccasion = (occasions: Occasion[]): NextOccasion | null => {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayDay = Date.parse(`${formatDateKey(today)}T00:00:00Z`);
   const candidates = occasions
     .map((occasion) => {
       const base = new Date(`${occasion.date}T00:00:00`);
-      const target = new Date(today.getFullYear(), base.getMonth(), base.getDate());
+      const target = occasion.recurring ? new Date(today.getFullYear(), base.getMonth(), base.getDate()) : base;
       if (occasion.recurring && target < today) {
         target.setFullYear(today.getFullYear() + 1);
       }
-      const daysLeft = Math.ceil((target.getTime() - today.getTime()) / 86400000);
-      return { occasion, daysLeft, targetDate: formatDateKey(target) };
+      const targetDate = formatDateKey(target);
+      const daysLeft = (Date.parse(`${targetDate}T00:00:00Z`) - todayDay) / 86_400_000;
+      return { occasion, daysLeft, targetDate };
     })
     .filter((item) => item.daysLeft >= 0)
     .sort((a, b) => a.daysLeft - b.daysLeft);
@@ -162,23 +169,49 @@ export type CityArchive = {
   events: MemoryEvent[];
 };
 
+const normalizeCityText = (value = "") => value.trim().toLowerCase();
+
 export const buildCityArchives = (content: CoupleContent): CityArchive[] => {
   const grouped = new Map<string, MemoryEvent[]>();
   for (const event of content.events) {
     const city = getEventCity(event);
     grouped.set(city, [...(grouped.get(city) ?? []), event]);
   }
+  const cityNames = Array.from(new Set([
+    ...grouped.keys(),
+    ...content.albums.map((album) => album.city).filter(Boolean)
+  ]));
 
-  return Array.from(grouped.entries())
-    .map(([city, events]) => {
+  return cityNames
+    .map((city) => {
+      const events = grouped.get(city) ?? [];
+      const cityAlbums = content.albums.filter((album) => album.city === city);
       const geo = cityGeoDefaults[city] ?? cityGeoDefaults["日常"] ?? {
         x: 50,
         y: 50,
         shortLabel: city.slice(0, 2) || "NA"
       };
-      const albumIds = new Set(events.flatMap((event) => event.linkedAlbumIds));
-      const photoIds = new Set(events.flatMap((event) => event.linkedPhotoIds));
+      const albumIds = new Set([
+        ...events.flatMap((event) => event.linkedAlbumIds),
+        ...cityAlbums.map((album) => album.id)
+      ]);
+      const albumPhotoIds = content.photos
+        .filter((photo) => photo.albumId ? albumIds.has(photo.albumId) : false)
+        .map((photo) => photo.id);
+      const cityPhotoIds = content.photos
+        .filter((photo) => normalizeCityText(photo.location).includes(normalizeCityText(city)))
+        .map((photo) => photo.id);
+      const photoIds = new Set([
+        ...events.flatMap((event) => event.linkedPhotoIds),
+        ...albumPhotoIds,
+        ...cityPhotoIds
+      ]);
       const journalIds = new Set(events.flatMap((event) => event.linkedJournalIds));
+      const latestDate = [
+        ...events.map((event) => event.date),
+        ...cityAlbums.map((album) => album.date),
+        ...content.photos.filter((photo) => photoIds.has(photo.id)).map((photo) => photo.date)
+      ].sort((a, b) => b.localeCompare(a))[0] ?? "";
       return {
         city,
         x: geo.x,
@@ -188,8 +221,11 @@ export const buildCityArchives = (content: CoupleContent): CityArchive[] => {
         albumCount: albumIds.size,
         photoCount: photoIds.size,
         journalCount: journalIds.size,
-        latestDate: events.map((event) => event.date).sort((a, b) => b.localeCompare(a))[0] ?? "",
-        tags: Array.from(new Set(events.flatMap((event) => event.tags))).slice(0, 5),
+        latestDate,
+        tags: Array.from(new Set([
+          ...events.flatMap((event) => event.tags),
+          ...cityAlbums.flatMap((album) => album.tags)
+        ])).slice(0, 5),
         events: events.toSorted((a, b) => b.date.localeCompare(a.date))
       };
     })

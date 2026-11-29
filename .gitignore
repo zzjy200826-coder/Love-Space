@@ -1,5 +1,10 @@
 node_modules
 dist
+dist-private/
+dist-pages/
+.wrangler/
+.dev.vars
+.dev.vars.*
 .DS_Store
 *.log
 .env
@@ -12,3 +17,9 @@ test-results
 playwright-report
 .playwright-cli
 output
+
+# Local photo archive and seed data
+/public/love-photos/
+/public/love-photo-thumbs/
+/src/seedData.local.ts
+/src/realPhotoLibrary.ts

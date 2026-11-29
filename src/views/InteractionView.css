@@ -1,0 +1,1046 @@
+.interaction-room.interaction-page {
+  --post-ink: var(--space-ink, #302d37);
+  --post-muted: var(--space-muted, #665b69);
+  --post-accent: var(--space-blue, #b64d69);
+  --post-red: var(--space-red, #b64d69);
+  --post-line: var(--story-border, #ebdfe6);
+  --post-paper: var(--story-white, #fffdfb);
+  --post-desk: var(--story-soft, #fffaf9);
+  --post-soft: var(--story-lilac, #eee9f7);
+  --post-rose: var(--story-rose-soft, #f8e6eb);
+  --post-radius: var(--story-radius, 22px);
+  --post-shadow: var(--story-shadow, 0 14px 39px #5221390c);
+  --post-serif: var(--space-display, "Songti SC", "Noto Serif SC", STSong, SimSun, Georgia, serif);
+  --post-hand: var(--space-hand, "STKaiti", "KaiTi", "Kaiti SC", "Noto Serif SC", SimSun, serif);
+  --post-mono: var(--space-mono, "IBM Plex Mono", "Cascadia Code", Consolas, monospace);
+  --post-caption: var(--space-caption, var(--post-serif));
+  --post-letter-ink: var(--post-ink);
+  display: grid;
+  max-width: 1184px;
+  width: 100%;
+  margin-inline: auto;
+  gap: 0;
+  color: var(--post-ink);
+}
+
+.interaction-page__head {
+  display: grid;
+  place-items: center;
+  min-height: clamp(116px, 13vw, 184px);
+  padding: clamp(25px, 4vw, 53px) 16px clamp(17px, 2.8vw, 35px);
+  text-align: center;
+}
+
+.interaction-page__head h1 {
+  margin: 0;
+  color: var(--post-ink);
+  font: 500 clamp(2.4rem, 5.2vw, 4.42rem)/1.13 var(--post-serif);
+  letter-spacing: -.035em;
+}
+
+.interaction-page__tabs {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  justify-self: center;
+  gap: 3px;
+  width: max-content;
+  max-width: 100%;
+  min-width: 0;
+  margin-bottom: clamp(20px, 3vw, 39px);
+  padding: 4px;
+  border: 1px solid var(--post-line);
+  border-radius: 999px;
+  background: var(--post-paper);
+  box-shadow: 0 6px 18px #52213909;
+}
+
+.interaction-page__tabs button {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 3px clamp(10px, 2vw, 19px);
+  border: 0;
+  border-radius: 999px;
+  color: var(--post-muted);
+  background: transparent;
+  font-size: .91rem;
+  font-weight: 680;
+  cursor: pointer;
+  transition: color 160ms ease, background-color 160ms ease;
+}
+
+.interaction-page__tabs button:hover,
+.interaction-page__tabs button[aria-selected="true"] {
+  color: var(--post-accent);
+  background: var(--post-rose);
+}
+
+.interaction-page__unread {
+  color: var(--post-red);
+  font: 700 .67rem/1 var(--post-mono);
+}
+
+.interaction-page:has(#interaction-panel-letters:not([hidden]) .letter-desk:not([data-pane="inbox"])) .interaction-page__head {
+  min-height: 0;
+  padding-block: 12px;
+}
+
+.interaction-page:has(#interaction-panel-letters:not([hidden]) .letter-desk:not([data-pane="inbox"])) .interaction-page__head h1 {
+  font-size: clamp(1.66rem, 3.6vw, 2.65rem);
+  letter-spacing: -.02em;
+}
+
+.interaction-page:has(#interaction-panel-letters:not([hidden]) .letter-desk:not([data-pane="inbox"])) .interaction-page__tabs {
+  margin-bottom: clamp(10px, 2.2vw, 22px);
+}
+
+.interaction-page .interaction-tab-panel[hidden],
+.letter-desk :is(.letter-desk__inbox, .letter-desk__content, .letter-desk__composer)[hidden] {
+  display: none;
+}
+
+.letter-desk,
+.letter-desk__content,
+.letter-desk__form {
+  min-width: 0;
+}
+
+.letter-desk__inbox {
+  width: min(880px, 100%);
+  margin-inline: auto;
+  padding: clamp(16px, 3.5vw, 35px);
+  border: 1px solid var(--post-line);
+  border-radius: var(--post-radius);
+  background: var(--post-paper);
+  box-shadow: var(--post-shadow);
+}
+
+.letter-desk__bar,
+.letter-desk__bar-title,
+.letter-reader__nav,
+.letter-reader__actions,
+.letter-desk__form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-width: 0;
+}
+
+.letter-desk__bar h2 {
+  margin: 0;
+  color: var(--post-ink);
+  font: 700 clamp(1.42rem, 3vw, 2.42rem)/1.2 var(--post-serif);
+  overflow-wrap: anywhere;
+}
+
+.letter-desk__bar-title > svg {
+  color: var(--post-red);
+}
+
+.letter-desk button.letter-desk__primary,
+.letter-desk button.letter-desk__secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  box-shadow: none;
+  font-size: .84rem;
+  font-weight: 700;
+  line-height: 1.35;
+  cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.letter-desk button.letter-desk__primary {
+  border-color: var(--post-accent);
+  color: #fff;
+  background: var(--post-accent);
+}
+
+.letter-desk button.letter-desk__primary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--post-accent) 84%, var(--post-ink));
+}
+
+.letter-desk button.letter-desk__secondary {
+  border-color: var(--post-line);
+  color: var(--post-ink);
+  background: transparent;
+}
+
+.letter-desk button.letter-desk__secondary:hover:not(:disabled),
+.letter-desk button.letter-desk__secondary[aria-pressed="true"] {
+  border-color: var(--post-accent);
+  color: var(--post-accent);
+  background: var(--post-rose);
+}
+
+.letter-desk button.letter-desk__primary:disabled,
+.letter-desk button.letter-desk__secondary:disabled {
+  border-color: var(--post-line);
+  color: var(--post-muted);
+  background: var(--post-desk);
+  cursor: not-allowed;
+}
+
+.letter-desk__filters {
+  display: flex;
+  gap: 18px;
+  padding: 9px 0 0;
+}
+
+.letter-desk__filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  color: var(--post-muted);
+  background: transparent;
+  cursor: pointer;
+  font-size: .79rem;
+  font-weight: 700;
+}
+
+.letter-desk__filters button:hover,
+.letter-desk__filters button[aria-pressed="true"] {
+  border-bottom-color: var(--post-accent);
+  color: var(--post-accent);
+}
+
+.letter-desk__filters button span {
+  font: .72rem/1 var(--post-mono);
+}
+
+.letter-desk__list,
+.letter-reader__replies {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.letter-desk__list {
+  border-top: 1px solid var(--post-line);
+}
+
+.letter-desk__list li {
+  min-width: 0;
+}
+
+.letter-desk__list li + li {
+  border-top: 1px solid var(--post-line);
+}
+
+.letter-desk__inbox > .empty-state {
+  margin-top: 8px;
+}
+
+.letter-desk__row {
+  display: grid;
+  grid-template-columns: minmax(76px, .3fr) minmax(0, 1.7fr) auto;
+  align-items: center;
+  width: 100%;
+  min-height: clamp(66px, 6.1vw, 82px);
+  gap: clamp(8px, 2vw, 24px);
+  padding: 11px 9px 11px 2px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--post-ink);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 145ms ease;
+}
+
+.letter-desk__row:hover {
+  background: var(--post-desk);
+}
+
+.letter-desk__row-date,
+.letter-reader__head time,
+.letter-reader__replies time,
+.letter-desk__note time,
+.interaction-page .capsule-meta time {
+  color: var(--post-muted);
+  font: .73rem/1.4 var(--post-mono);
+  letter-spacing: .045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.letter-desk__row-content {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.letter-desk__row-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+
+.letter-desk__row-meta strong {
+  min-width: 0;
+  font: 700 clamp(1.06rem, 2vw, 1.4rem)/1.25 var(--post-serif);
+  overflow-wrap: anywhere;
+}
+
+.letter-desk__row-state {
+  color: var(--post-red);
+  font-size: .69rem;
+  font-weight: 720;
+}
+
+.letter-desk__row-preview {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  color: var(--post-muted);
+  font: 400 .89rem/1.45 var(--post-caption);
+  overflow-wrap: anywhere;
+}
+
+.letter-desk__row-arrow {
+  color: var(--post-accent);
+}
+
+.letter-desk__placeholder {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  min-height: 230px;
+  padding: 20px;
+  color: var(--post-muted);
+  text-align: center;
+}
+
+.letter-desk__placeholder p { margin: 0; }
+
+.letter-desk[data-pane="compose"] .letter-desk__content,
+.letter-reader {
+  width: min(880px, 100%);
+  margin-inline: auto;
+  padding: clamp(10px, 3vw, 33px);
+  border: 1px solid var(--post-line);
+  border-radius: var(--post-radius);
+  background: color-mix(in srgb, var(--post-soft) 50%, var(--post-desk));
+}
+
+.letter-reader {
+  display: grid;
+  gap: clamp(12px, 2vw, 21px);
+  justify-items: center;
+}
+
+.letter-reader__nav {
+  width: min(100%, 675px);
+}
+
+.letter-reader__actions {
+  gap: 7px;
+  margin-inline-start: auto;
+}
+
+.letter-desk__composer,
+.letter-reader__paper,
+.letter-reader__conversation {
+  display: grid;
+  width: min(100%, 675px);
+  gap: clamp(13px, 2.8vw, 27px);
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(16px, 4vw, 53px);
+  border: 1px solid var(--post-line);
+  border-radius: var(--post-radius);
+  background: var(--post-paper);
+}
+
+.letter-desk__composer,
+.letter-reader__paper {
+  box-shadow: var(--post-shadow);
+  animation: post-sheet-in 200ms ease-out both;
+}
+
+.letter-reader__paper {
+  min-height: 230px;
+}
+
+@keyframes post-sheet-in {
+  from { opacity: .55; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.letter-reader__head {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 8px;
+}
+
+.letter-reader__head h2 {
+  margin: 0;
+  color: var(--post-letter-ink);
+  font: 700 clamp(1.45rem, 2.85vw, 2.38rem)/1.14 var(--post-serif);
+  overflow-wrap: anywhere;
+}
+
+.letter-reader__body {
+  min-width: 0;
+  margin: 0;
+  align-self: start;
+  color: var(--post-letter-ink);
+  font: 400 clamp(1.12rem, 2.45vw, 1.56rem)/1.9 var(--post-hand);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.letter-reader__signature {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  max-width: 85%;
+  gap: 9px;
+  color: var(--post-letter-ink);
+  font: 400 clamp(1.16rem, 2.5vw, 1.63rem)/1.4 var(--post-hand);
+  overflow-wrap: anywhere;
+}
+
+.letter-reader__signature::before {
+  content: "";
+  flex: 0 0 clamp(17px, 3vw, 28px);
+  border-top: 1px solid var(--post-red);
+}
+
+.letter-reader__conversation {
+  gap: 12px;
+  padding-block: clamp(13px, 2.6vw, 27px);
+}
+
+.letter-reader__responses {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.letter-reader__replies {
+  gap: 9px;
+}
+
+.letter-reader__replies li {
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--post-soft) 57%, var(--post-paper));
+}
+
+.letter-reader__replies header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--post-ink);
+  font-size: .8rem;
+}
+
+.letter-reader__replies header strong {
+  font: 500 1.02rem/1.35 var(--post-hand);
+}
+
+.letter-reader__replies p,
+.letter-desk__preview p {
+  margin: 3px 0 0;
+  color: var(--post-ink);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.letter-desk__form {
+  display: grid;
+  gap: 12px;
+}
+
+.letter-desk__form label > span,
+.letter-desk__assist label > span {
+  color: var(--post-ink);
+  font-size: .84rem;
+  font-weight: 700;
+}
+
+.interaction-page .letter-desk__form :is(input, textarea),
+.interaction-page .letter-desk__assist select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--post-line);
+  border-radius: 12px;
+  color: var(--post-ink);
+  background: var(--post-desk);
+  box-shadow: none;
+  font-size: .95rem;
+}
+
+.interaction-page .letter-desk__form textarea {
+  min-height: 83px;
+  color: var(--post-letter-ink);
+  font-family: var(--post-hand);
+  font-size: 1.02rem;
+  line-height: 1.9;
+  resize: vertical;
+}
+
+.interaction-page .letter-desk__composer textarea {
+  min-height: 162px;
+}
+
+.letter-desk__association,
+.letter-desk__count,
+.letter-desk__note {
+  margin: 0;
+  color: var(--post-muted);
+  font: 400 .82rem/1.5 var(--post-caption);
+  overflow-wrap: anywhere;
+}
+
+.letter-desk__association {
+  justify-self: start;
+  padding-inline-start: 8px;
+  border-inline-start: 2px solid var(--post-red);
+  color: var(--post-red);
+}
+
+.letter-desk__count {
+  font-family: var(--post-mono);
+}
+
+.letter-desk__note:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.letter-desk__form-actions .letter-desk__primary {
+  margin-inline-start: auto;
+}
+
+.letter-desk__assist {
+  min-width: 0;
+  border-block: 1px solid var(--post-line);
+}
+
+.letter-desk__assist summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--post-accent);
+  font-size: .86rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.letter-desk__assist summary::-webkit-details-marker { display: none; }
+
+.letter-desk__assist summary svg:last-child { margin-inline-start: auto; }
+
+.letter-desk__assist[open] { padding-bottom: 12px; }
+
+.letter-desk__assist[open] summary svg:last-child { transform: rotate(180deg); }
+
+.letter-desk__assist-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.letter-desk__preview {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--post-line);
+  border-radius: 12px;
+  background: var(--post-soft);
+}
+
+.interaction-page :is(button, summary, input, textarea, select, h2, h3):focus-visible {
+  outline: 2px solid var(--post-accent);
+  outline-offset: 2px;
+}
+
+.interaction-page .field:focus-within { box-shadow: none; }
+
+.interaction-page .field :is(input, textarea, select):focus {
+  outline: 2px solid var(--post-accent);
+  outline-offset: 1px;
+  border-color: var(--post-accent);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.interaction-page .workspace-panel {
+  gap: clamp(15px, 2.5vw, 25px);
+  width: min(1050px, 100%);
+  min-width: 0;
+  margin-inline: auto;
+  padding: clamp(15px, 3.3vw, 36px);
+  overflow: visible;
+  border: 1px solid var(--post-line);
+  border-radius: var(--post-radius);
+  box-shadow: var(--post-shadow);
+  background: var(--post-paper);
+  color: var(--post-ink);
+}
+
+.interaction-page .empty-state {
+  border: 1px dashed var(--post-line);
+  border-radius: 14px;
+  background: var(--post-desk);
+  box-shadow: none;
+}
+
+.interaction-page .workspace-panel > .section-header {
+  gap: 7px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--post-line);
+}
+
+.interaction-page .workspace-panel .section-header h2 {
+  margin: 0;
+  color: var(--post-ink);
+  font: 700 clamp(1.62rem, 3.25vw, 2.54rem)/1.2 var(--post-serif);
+  overflow-wrap: anywhere;
+}
+
+.interaction-page .workspace-panel .section-header p {
+  margin: 0;
+  color: var(--post-muted);
+  font-size: .88rem;
+}
+
+.interaction-page .wish-spotlight {
+  gap: 5px;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--post-line);
+  border-radius: 16px;
+  background: var(--post-rose);
+}
+
+.interaction-page .wish-spotlight strong {
+  font: 700 1.26rem/1.35 var(--post-serif);
+}
+
+.interaction-page .wish-conveyor {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.interaction-page .wish-conveyor__track {
+  display: none;
+}
+
+.interaction-page .wish-lanes {
+  gap: 12px;
+}
+
+.interaction-page .wish-workshop .wish-lane {
+  min-height: 0;
+  padding: 0 8px 8px;
+  overflow: visible;
+  border: 1px solid var(--post-line);
+  border-radius: 16px;
+  background: var(--post-desk);
+}
+
+.interaction-page .wish-workshop .wish-lane--planned {
+  background: color-mix(in srgb, var(--post-soft) 48%, var(--post-paper));
+}
+
+.interaction-page .wish-lane h3 {
+  margin: 0;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--post-line);
+  color: var(--post-accent);
+  background: transparent;
+}
+
+.interaction-page .wish-lane--planned h3 {
+  color: var(--post-red);
+}
+
+.interaction-page .wish-lane--done h3 {
+  color: var(--post-ink);
+}
+
+.interaction-page .wish-lane h3 small {
+  color: inherit;
+  background: transparent;
+}
+
+.interaction-page .wish-workshop .wish-card {
+  gap: 7px;
+  margin: 7px 0 0;
+  padding: 12px;
+  border: 1px solid var(--post-line);
+  border-radius: 12px;
+  background: var(--post-paper);
+  box-shadow: none;
+}
+
+.interaction-page .wish-workshop .wish-card::after {
+  content: none;
+}
+
+.interaction-page .wish-workshop .wish-card:is(:hover, .is-focused) {
+  transform: none;
+  border-color: var(--post-accent);
+}
+
+.interaction-page .wish-card .response-row {
+  gap: 5px;
+  margin-block: 2px;
+}
+
+.interaction-page .expression-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(10px, 2vw, 21px);
+  align-items: start;
+}
+
+.interaction-page .expression-card {
+  grid-column: auto;
+  gap: 12px;
+  min-width: 0;
+  padding: clamp(12px, 2.3vw, 21px);
+  border: 1px solid var(--post-line);
+  border-radius: 16px;
+  background: var(--post-desk);
+  box-shadow: none;
+}
+
+.interaction-page :is(.expression-card--voice, .expression-card--questions, .expression-card--privacy) {
+  background: color-mix(in srgb, var(--post-soft) 38%, var(--post-paper));
+}
+
+.interaction-page .expression-card > header strong,
+.interaction-page :is(.wish-card, .quest-board .mini-list article, .plan-card) strong {
+  color: var(--post-ink);
+  font-family: var(--post-serif);
+  font-size: clamp(1.05rem, 1.6vw, 1.27rem);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.interaction-page .expression-card > header svg {
+  border: 1px solid var(--post-line);
+  border-radius: 12px;
+  color: var(--post-accent);
+  background: var(--post-rose);
+  box-shadow: none;
+}
+
+.interaction-page .expression-card textarea {
+  padding: 10px;
+  border: 1px solid var(--post-line);
+  border-radius: 12px;
+  color: var(--post-ink);
+  background: var(--post-paper);
+  box-shadow: none;
+}
+
+.interaction-page :is(.expression-result, .question-card, .repair-summary, .privacy-warning, .long-letter-preview section) {
+  border: 1px solid var(--post-line);
+  border-radius: 12px;
+  color: var(--post-ink);
+  background: var(--post-paper);
+  box-shadow: none;
+}
+
+.interaction-page .expression-result--warning,
+.interaction-page .privacy-warning--private {
+  background: color-mix(in srgb, var(--post-rose) 48%, var(--post-paper));
+}
+
+.interaction-page .original-drawer summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+
+.interaction-page .wish-ritual-layout {
+  gap: clamp(9px, 1.6vw, 16px);
+}
+
+.interaction-page :is(.gentle-step-board, .gift-idea-library, .evidence-chain-card, .small-ritual-board, .plan-card) {
+  border: 1px solid var(--post-line);
+  border-radius: 16px;
+  background: var(--post-desk);
+  color: var(--post-ink);
+  box-shadow: none;
+}
+
+.interaction-page :is(.gentle-step-board, .gift-idea-library, .evidence-chain-card, .small-ritual-board) > header {
+  align-items: center;
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--post-line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--post-soft) 60%, var(--post-paper));
+}
+
+.interaction-page :is(.gift-idea-library, .small-ritual-board) > header {
+  background: color-mix(in srgb, var(--post-rose) 55%, var(--post-paper));
+}
+
+.interaction-page :is(.gentle-step-list button, .gift-idea-grid section, .small-ritual-grid section, .evidence-chain-map, .evidence-chain-list section) {
+  border: 1px solid var(--post-line);
+  border-radius: 12px;
+  background: var(--post-paper);
+  box-shadow: none;
+}
+
+.interaction-page .gentle-step-list button.is-active {
+  border-color: var(--post-accent);
+  background: var(--post-soft);
+  box-shadow: none;
+  transform: none;
+}
+
+.interaction-page .plan-card--rose {
+  background: color-mix(in srgb, var(--post-rose) 45%, var(--post-paper));
+}
+
+.interaction-page .plan-card--amber {
+  background: color-mix(in srgb, var(--post-soft) 50%, var(--post-paper));
+}
+
+.interaction-page :is(.gentle-step-board header, .gift-idea-library header, .evidence-chain-card header, .small-ritual-board header, .plan-card header, .expression-card > header) svg {
+  color: var(--post-accent);
+}
+
+.interaction-page :is(.wish-spotlight span, .wish-card > span, .expression-card > header span, .expression-result span, .repair-list span, .privacy-warning span, .long-letter-preview span, .gentle-step-board header span, .gift-idea-library header span, .evidence-chain-card header span, .small-ritual-board header span, .plan-card header span) {
+  color: var(--post-muted);
+}
+
+.interaction-page :is(.capsule-vault, .quest-board) .mini-list {
+  gap: 0;
+}
+
+.interaction-page .capsule-vault .mini-list {
+  gap: clamp(10px, 2vw, 17px);
+}
+
+.interaction-page .capsule-vault .mini-list .capsule-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 9px clamp(10px, 2vw, 22px);
+  align-items: start;
+  padding: clamp(13px, 2.6vw, 28px);
+  border: 1px solid var(--post-line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--post-soft) 42%, var(--post-paper));
+  box-shadow: none;
+  transform: none;
+}
+
+.interaction-page .capsule-vault .mini-list .capsule-card.is-ready {
+  background: color-mix(in srgb, var(--post-rose) 52%, var(--post-paper));
+}
+
+.interaction-page .capsule-vault .mini-list .capsule-card.is-open {
+  background: var(--post-desk);
+}
+
+.interaction-page .capsule-card > svg {
+  color: var(--post-accent);
+}
+
+.interaction-page .capsule-card h3 {
+  margin: 4px 0 0;
+  color: var(--post-ink);
+  font: 700 clamp(1.15rem, 2.5vw, 1.67rem)/1.3 var(--post-serif);
+  overflow-wrap: anywhere;
+}
+
+.interaction-page .capsule-card .capsule-meta {
+  color: var(--post-muted);
+}
+
+.interaction-page .capsule-card .role-chip {
+  border-color: var(--post-line);
+  color: var(--post-ink);
+  background: var(--post-soft);
+}
+
+.interaction-page .capsule-card .role-me {
+  background: color-mix(in srgb, var(--post-rose) 37%, var(--post-paper));
+}
+
+.interaction-page .capsule-ritual-page {
+  border: 1px solid var(--post-line);
+  border-radius: 12px;
+  background: var(--post-paper);
+}
+
+.interaction-page .capsule-ritual-page > span {
+  color: var(--post-accent);
+}
+
+.interaction-page .capsule-ritual-page > p {
+  color: var(--post-letter-ink);
+  font-family: var(--post-hand);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.interaction-page .capsule-ritual-page small {
+  color: var(--post-accent);
+  background: var(--post-soft);
+}
+
+.interaction-page .quest-board .mini-list article {
+  min-width: 0;
+  padding: 13px 5px;
+  border: 0;
+  border-bottom: 1px solid var(--post-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.interaction-page .quest-board .mini-list article > svg {
+  color: var(--post-accent);
+}
+
+.interaction-page .workspace-panel :is(.wish-card button, .expression-card button, .evidence-chain-card > button, .small-ritual-grid button, .capsule-card > button, .mini-list button) {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 6px 11px;
+  border: 1px solid var(--post-accent);
+  border-radius: 999px;
+  color: #fff;
+  background: var(--post-accent);
+  box-shadow: none;
+  font-size: .82rem;
+  line-height: 1.34;
+  white-space: normal;
+  transform: none;
+}
+
+.interaction-page .workspace-panel .wish-card .response-row button {
+  border-color: var(--post-line);
+  color: var(--post-accent);
+  background: var(--post-paper);
+}
+
+.interaction-page .workspace-panel .wish-card .response-row button[aria-pressed="true"] {
+  border-color: var(--post-accent);
+  color: var(--post-ink);
+  background: var(--post-soft);
+}
+
+.interaction-page .workspace-panel :is(.wish-card button, .expression-card button, .evidence-chain-card > button, .small-ritual-grid button, .capsule-card > button, .mini-list button):hover {
+  border-color: var(--post-accent);
+  color: var(--post-ink);
+  background: var(--post-soft);
+}
+
+
+@media (max-width: 700px) {
+  .interaction-page__head {
+    min-height: 116px;
+  }
+
+  .interaction-page__tabs {
+    justify-content: space-between;
+    gap: 2px;
+    width: 100%;
+  }
+
+  .interaction-page__tabs button {
+    flex: 1 1 auto;
+    gap: 4px;
+    min-height: 44px;
+    padding-inline: 2px;
+    font-size: .77rem;
+  }
+
+  .letter-desk__row {
+    grid-template-columns: 73px minmax(0, 1fr) auto;
+  }
+
+  .letter-desk__row-date {
+    font-size: .69rem;
+  }
+
+  .letter-reader__paper {
+    min-height: 164px;
+  }
+
+  .letter-reader__responses {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .interaction-page :is(.expression-grid, .wish-ritual-layout, .wish-lanes, .planner-grid) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .interaction-page .capsule-vault .mini-list .capsule-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .interaction-page .capsule-card > button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 420px) {
+  .letter-desk__assist-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .letter-desk__assist-controls button {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interaction-page__tabs button,
+  .letter-desk button {
+    transition: none;
+  }
+
+  .letter-desk__composer,
+  .letter-reader__paper {
+    animation: none;
+  }
+}

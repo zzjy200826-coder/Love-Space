@@ -6,22 +6,42 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5188",
     "build": "tsc --noEmit && vite build",
+    "build:private": "tsc --noEmit && vite build --mode private",
+    "build:pages": "tsc --noEmit && vite build --mode pages",
+    "serve:private": "node server/index.mjs",
+    "audit:private": "node --test server/index.test.mjs && node scripts/private-smoke.mjs",
     "preview": "vite preview --host 0.0.0.0 --port 4188",
     "lint": "tsc --noEmit --pretty false",
-    "audit:ui": "node scripts/ui-audit.mjs"
+    "audit:ui": "node scripts/ui-audit.mjs",
+    "mobile:sync": "pnpm build && cap sync android",
+    "mobile:android": "pnpm mobile:sync && cap open android",
+    "mobile:android:build": "pnpm mobile:sync && cd android && gradlew.bat -I gradle\\init-mirrors.gradle assembleDebug"
   },
   "dependencies": {
+    "@capacitor/app": "^8.1.0",
+    "@capacitor/camera": "^8.2.0",
+    "@capacitor/core": "^8.3.1",
+    "@capacitor/filesystem": "^8.1.2",
+    "@capacitor/keyboard": "^8.0.3",
+    "@capacitor/status-bar": "^8.0.2",
     "@supabase/supabase-js": "^2.105.1",
     "@vitejs/plugin-react": "^4.4.1",
     "lucide-react": "^1.14.0",
+    "motion": "^12.38.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
+    "three": "^0.184.0",
     "vite": "^6.3.2"
   },
   "devDependencies": {
+    "@capacitor/android": "^8.3.1",
+    "@capacitor/cli": "^8.3.1",
+    "@types/node": "^25.6.0",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
+    "@types/three": "^0.184.0",
     "playwright": "^1.59.1",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "wrangler": "^4.169.1"
   }
 }

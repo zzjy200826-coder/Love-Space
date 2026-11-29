@@ -1,0 +1,19 @@
+{
+  "name": "Love Space 情侣私密空间",
+  "short_name": "Love Space",
+  "description": "情侣私密记忆、信箱、地图、愿望和 AI 整理空间。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fffdfb",
+  "theme_color": "#fffaf9",
+  "icons": [
+    {
+      "src": "/icons/love-space-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
